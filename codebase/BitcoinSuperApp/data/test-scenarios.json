@@ -1,0 +1,38 @@
+{
+  "completeWorkflow": {
+    "name": "Complete User Workflow",
+    "steps": [
+      "1. User registration and wallet creation",
+      "2. Receive Bitcoin payment",
+      "3. Send Bitcoin to merchant",
+      "4. Generate invoice for customer",
+      "5. Process payment confirmation",
+      "6. Automatic settlement setup",
+      "7. Analytics insights review"
+    ]
+  },
+  "merchantWorkflow": {
+    "name": "Merchant Business Workflow",
+    "steps": [
+      "1. Merchant profile setup",
+      "2. Product catalog creation",
+      "3. Customer payment processing",
+      "4. Invoice generation",
+      "5. Order fulfillment",
+      "6. Settlement to bank account",
+      "7. Business analytics review"
+    ]
+  },
+  "enterpriseWorkflow": {
+    "name": "Enterprise Multi-Sig Workflow",
+    "steps": [
+      "1. Multi-signature wallet creation (3-of-5)",
+      "2. Team member signer configuration",
+      "3. Collaborative transaction creation",
+      "4. Multi-party signature collection",
+      "5. Transaction broadcasting",
+      "6. Confirmation tracking",
+      "7. Settlement to exchange"
+    ]
+  }
+}

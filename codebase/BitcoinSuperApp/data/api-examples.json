@@ -1,0 +1,147 @@
+{
+  "batchOperations": {
+    "description": "Batch transaction processing",
+    "example": {
+      "request": {
+        "operations": [
+          {
+            "type": "send",
+            "to": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+            "amount": 0.01,
+            "description": "Demo batch send"
+          }
+        ],
+        "batchName": "Demo Batch",
+        "maxConcurrency": 2
+      },
+      "response": {
+        "success": true,
+        "batch": {
+          "batchId": "batch-demo-1",
+          "status": "pending",
+          "totalOperations": 1,
+          "completedOperations": 0
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "description": "External notification system",
+    "example": {
+      "register": {
+        "request": {
+          "name": "Demo Webhook",
+          "url": "https://hooks.demo.com/test",
+          "event": "TRANSACTION_CONFIRMED"
+        },
+        "response": {
+          "success": true,
+          "webhook": {
+            "id": "webhook-demo-1",
+            "name": "Demo Webhook",
+            "secret": "demo-secret-key"
+          }
+        }
+      }
+    }
+  },
+  "analytics": {
+    "description": "Advanced analytics and insights",
+    "example": {
+      "request": {
+        "timeframe": "30d",
+        "granularity": "day"
+      },
+      "response": {
+        "summary": {
+          "totalSent": 1.85,
+          "totalReceived": 2.9,
+          "transactionCount": 6,
+          "netFlow": 1.05
+        },
+        "patterns": {
+          "frequency": "weekly",
+          "averageAmount": 0.31,
+          "peakHours": [
+            9,
+            14,
+            20
+          ],
+          "peakDays": [
+            "Monday",
+            "Wednesday",
+            "Friday"
+          ]
+        },
+        "insights": [
+          {
+            "category": "shopping",
+            "amount": 0.35,
+            "percentage": 45.2,
+            "trend": "increasing"
+          },
+          {
+            "category": "investment",
+            "amount": 0.25,
+            "percentage": 32.3,
+            "trend": "stable"
+          }
+        ]
+      }
+    }
+  },
+  "settlement": {
+    "description": "Automated settlement management",
+    "example": {
+      "request": {
+        "type": "MANUAL",
+        "amount": 0.5,
+        "destination": {
+          "type": "bank_account",
+          "details": "demo-account"
+        }
+      },
+      "response": {
+        "success": true,
+        "settlement": {
+          "id": "settlement-demo-2",
+          "status": "pending",
+          "amount": 0.5,
+          "estimatedCompletion": "2025-11-14T07:26:51.961Z"
+        }
+      }
+    }
+  },
+  "multisig": {
+    "description": "Multi-signature wallet support",
+    "example": {
+      "createWallet": {
+        "request": {
+          "name": "Demo Multi-Sig Wallet",
+          "threshold": 2,
+          "signers": [
+            {
+              "label": "Signer 1",
+              "xpub": "demo-xpub-1",
+              "order": 0
+            },
+            {
+              "label": "Signer 2",
+              "xpub": "demo-xpub-2",
+              "order": 1
+            }
+          ]
+        },
+        "response": {
+          "success": true,
+          "wallet": {
+            "id": "multisig-demo-1",
+            "address": "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy",
+            "threshold": 2,
+            "totalSigners": 2
+          }
+        }
+      }
+    }
+  }
+}

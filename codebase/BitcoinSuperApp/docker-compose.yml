@@ -1,0 +1,216 @@
+version: '3.8'
+
+services:
+  # Next.js Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://bitcoin:bitcoin@postgres:5432/bitcoin_super_app
+      - REDIS_URL=redis://redis:6379
+      - BITCOIN_RPC_URL=http://bitcoin:8332
+      - BITCOIN_RPC_USER=bitcoinrpc
+      - BITCOIN_RPC_PASSWORD=${BITCOIN_RPC_PASSWORD}
+      - LND_HOST=lnd:10009
+      - BTCPAY_SERVER_URL=http://btcpayserver:49392
+    depends_on:
+      - postgres
+      - redis
+      - bitcoin
+      - lnd
+      - btcpayserver
+    networks:
+      - bitcoin-network
+    restart: unless-stopped
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: bitcoin
+      POSTGRES_PASSWORD: bitcoin
+      POSTGRES_DB: bitcoin_super_app
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - bitcoin-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bitcoin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - bitcoin-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Bitcoin Core
+  bitcoin:
+    image: btcpayserver/bitcoin:26.0
+    environment:
+      BITCOIN_NETWORK: ${BITCOIN_NETWORK:-testnet}
+      BITCOIN_EXTRA_ARGS: |
+        rpcuser=bitcoinrpc
+        rpcpassword=${BITCOIN_RPC_PASSWORD}
+        server=1
+        txindex=1
+        zmqpubrawblock=tcp://0.0.0.0:28332
+        zmqpubrawtx=tcp://0.0.0.0:28333
+    volumes:
+      - bitcoin_data:/data
+    ports:
+      - "8332:8332"
+      - "8333:8333"
+      - "18332:18332"
+      - "18333:18333"
+    networks:
+      - bitcoin-network
+    restart: unless-stopped
+
+  # Lightning Network Daemon (LND)
+  lnd:
+    image: btcpayserver/lnd:v0.17.4-beta
+    environment:
+      LND_CHAIN: bitcoin
+      LND_ENVIRONMENT: ${BITCOIN_NETWORK:-testnet}
+      LND_EXTRA_ARGS: |
+        restlisten=0.0.0.0:8080
+        rpclisten=0.0.0.0:10009
+        bitcoin.active=1
+        bitcoin.node=bitcoind
+        bitcoind.rpchost=bitcoin:8332
+        bitcoind.rpcuser=bitcoinrpc
+        bitcoind.rpcpass=${BITCOIN_RPC_PASSWORD}
+        bitcoind.zmqpubrawblock=tcp://bitcoin:28332
+        bitcoind.zmqpubrawtx=tcp://bitcoin:28333
+    volumes:
+      - lnd_data:/data
+      - ./lnd:/root/.lnd
+    ports:
+      - "9735:9735"
+      - "10009:10009"
+      - "8080:8080"
+    depends_on:
+      - bitcoin
+    networks:
+      - bitcoin-network
+    restart: unless-stopped
+
+  # BTCPay Server
+  btcpayserver:
+    image: btcpayserver/btcpayserver:1.13.1
+    environment:
+      BTCPAY_POSTGRES: "User ID=postgres;Password=btcpay;Host=btcpay-postgres;Port=5432;Database=btcpayserver"
+      BTCPAY_NETWORK: ${BITCOIN_NETWORK:-testnet}
+      BTCPAY_CHAINS: "btc"
+      BTCPAY_BTCEXPLORERURL: http://nbxplorer:32838/
+      BTCPAY_BTCLIGHTNING: "type=lnd-rest;server=https://lnd:8080/;macaroon=/lnd/admin.macaroon;certthumbprint=${LND_CERT_THUMBPRINT}"
+    volumes:
+      - btcpay_data:/datadir
+      - ./lnd:/lnd:ro
+    ports:
+      - "49392:49392"
+    depends_on:
+      - btcpay-postgres
+      - nbxplorer
+      - lnd
+    networks:
+      - bitcoin-network
+    restart: unless-stopped
+
+  # BTCPay PostgreSQL
+  btcpay-postgres:
+    image: postgres:13-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: btcpay
+      POSTGRES_DB: btcpayserver
+    volumes:
+      - btcpay_postgres_data:/var/lib/postgresql/data
+    networks:
+      - bitcoin-network
+    restart: unless-stopped
+
+  # NBXplorer (Bitcoin explorer for BTCPay)
+  nbxplorer:
+    image: nicolasdorier/nbxplorer:2.5.2
+    environment:
+      NBXPLORER_NETWORK: ${BITCOIN_NETWORK:-testnet}
+      NBXPLORER_CHAINS: "btc"
+      NBXPLORER_BTCRPCURL: http://bitcoin:8332/
+      NBXPLORER_BTCNODEENDPOINT: bitcoin:8333
+      NBXPLORER_BTCRPCUSER: bitcoinrpc
+      NBXPLORER_BTCRPCPASSWORD: ${BITCOIN_RPC_PASSWORD}
+      NBXPLORER_POSTGRES: "User ID=postgres;Password=nbxplorer;Host=nbxplorer-postgres;Port=5432;Database=nbxplorer"
+    volumes:
+      - nbxplorer_data:/datadir
+    ports:
+      - "32838:32838"
+    depends_on:
+      - bitcoin
+      - nbxplorer-postgres
+    networks:
+      - bitcoin-network
+    restart: unless-stopped
+
+  # NBXplorer PostgreSQL
+  nbxplorer-postgres:
+    image: postgres:13-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: nbxplorer
+      POSTGRES_DB: nbxplorer
+    volumes:
+      - nbxplorer_postgres_data:/var/lib/postgresql/data
+    networks:
+      - bitcoin-network
+    restart: unless-stopped
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - app
+      - btcpayserver
+    networks:
+      - bitcoin-network
+    restart: unless-stopped
+
+networks:
+  bitcoin-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  bitcoin_data:
+  lnd_data:
+  btcpay_data:
+  btcpay_postgres_data:
+  nbxplorer_data:
+  nbxplorer_postgres_data:

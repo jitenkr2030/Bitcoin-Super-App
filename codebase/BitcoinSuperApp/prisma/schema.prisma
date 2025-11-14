@@ -1,0 +1,742 @@
+// Bitcoin Super-App Database Schema
+// Comprehensive schema for users, merchants, wallets, transactions, and analytics
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== USER MANAGEMENT ====================
+
+model User {
+  id     String   @id @default(uuid())
+  email  String   @unique
+  phone  String?  @unique
+  name   String
+  avatar String?
+  role   UserRole @default(USER)
+
+  // Authentication
+  passwordHash     String
+  emailVerified    DateTime?
+  phoneVerified    DateTime?
+  twoFactorEnabled Boolean   @default(false)
+  twoFactorSecret  String?
+
+  // Biometric
+  biometricEnabled Boolean @default(false)
+  biometricHash    String?
+
+  // Preferences
+  language      String  @default("en")
+  currency      String  @default("USD")
+  notifications Boolean @default(true)
+
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  lastLoginAt DateTime?
+
+  // Relations
+  wallets          Wallet[]
+  transactions     Transaction[]
+  contacts         Contact[]
+  alerts           PriceAlert[]
+  sessions         Session[]
+  merchantProfiles MerchantProfile[]
+  invoices         Invoice[]
+  paymentRequests  PaymentRequest[]
+
+  // Phase 4 Relations
+  batchJobs       BatchJob[]
+  webhooks        Webhook[]
+  settlements     Settlement[]
+  multiSigWallets MultiSigWallet[]
+  multiSigSigners MultiSigSigner[]
+
+  @@index([email])
+  @@index([phone])
+}
+
+enum UserRole {
+  USER
+  MERCHANT
+  ADMIN
+  SUPER_ADMIN
+}
+
+model Session {
+  id         String   @id @default(uuid())
+  userId     String
+  token      String   @unique
+  deviceInfo String?
+  ipAddress  String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+}
+
+// ==================== WALLET MANAGEMENT ====================
+
+model Wallet {
+  id     String     @id @default(uuid())
+  userId String
+  name   String
+  type   WalletType
+
+  // Bitcoin Wallet
+  xpub           String? @unique
+  derivationPath String?
+  addressIndex   Int     @default(0)
+
+  // Lightning Wallet
+  lightningNodeId String? @unique
+  lightningPubkey String?
+
+  // Balances (in satoshis)
+  balanceBtc BigInt @default(0)
+  balanceLn  BigInt @default(0)
+
+  // Security
+  encrypted     Boolean @default(true)
+  encryptedSeed String?
+
+  // Status
+  isActive    Boolean @default(true)
+  isWatchOnly Boolean @default(false)
+
+  // Timestamps
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  lastSyncAt DateTime?
+
+  // Relations
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addresses    Address[]
+  transactions Transaction[]
+  backups      WalletBackup[]
+
+  @@index([userId])
+  @@index([xpub])
+}
+
+enum WalletType {
+  PERSONAL
+  BUSINESS
+  SAVINGS
+  LIGHTNING
+  WATCH_ONLY
+}
+
+model Address {
+  id         String   @id @default(uuid())
+  walletId   String
+  address    String   @unique
+  label      String?
+  derivation String?
+  used       Boolean  @default(false)
+  balance    BigInt   @default(0)
+  createdAt  DateTime @default(now())
+
+  wallet       Wallet        @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([walletId])
+  @@index([address])
+}
+
+model WalletBackup {
+  id        String     @id @default(uuid())
+  walletId  String
+  type      BackupType
+  encrypted String // Encrypted mnemonic or backup data
+  cloudSync Boolean    @default(false)
+  createdAt DateTime   @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@index([walletId])
+}
+
+enum BackupType {
+  MNEMONIC
+  ENCRYPTED_SEED
+  CLOUD_BACKUP
+  LOCAL_BACKUP
+}
+
+// ==================== TRANSACTIONS ====================
+
+model Transaction {
+  id        String  @id @default(uuid())
+  userId    String
+  walletId  String
+  addressId String?
+
+  // Transaction Details
+  txid   String?  @unique
+  type   TxType
+  status TxStatus @default(PENDING)
+
+  // Amounts (in satoshis)
+  amount BigInt
+  fee    BigInt @default(0)
+
+  // Bitcoin Transaction
+  blockHeight   Int?
+  confirmations Int  @default(0)
+
+  // Lightning Transaction
+  paymentHash String?
+  preimage    String?
+  invoice     String?
+
+  // Metadata
+  label    String?
+  category String?
+  notes    String?
+  contact  String?
+
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  confirmedAt DateTime?
+
+  // Relations
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet  Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  address Address? @relation(fields: [addressId], references: [id])
+
+  @@index([userId])
+  @@index([walletId])
+  @@index([txid])
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum TxType {
+  SEND
+  RECEIVE
+  LIGHTNING_SEND
+  LIGHTNING_RECEIVE
+  INTERNAL
+}
+
+enum TxStatus {
+  PENDING
+  CONFIRMING
+  CONFIRMED
+  FAILED
+  CANCELLED
+}
+
+// ==================== CONTACTS ====================
+
+model Contact {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  address   String
+  label     String?
+  avatar    String?
+  favorite  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ==================== PRICE ALERTS ====================
+
+model PriceAlert {
+  id          String    @id @default(uuid())
+  userId      String
+  type        AlertType
+  threshold   Float
+  currency    String    @default("USD")
+  triggered   Boolean   @default(false)
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  triggeredAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([active])
+}
+
+enum AlertType {
+  PRICE_ABOVE
+  PRICE_BELOW
+  PRICE_CHANGE
+}
+
+// ==================== MERCHANT MANAGEMENT ====================
+
+model MerchantProfile {
+  id           String  @id @default(uuid())
+  userId       String
+  businessName String
+  businessType String?
+  description  String?
+  logo         String?
+  website      String?
+
+  // Contact
+  email   String?
+  phone   String?
+  address String?
+
+  // Settings
+  currency        String  @default("USD")
+  autoConvert     Boolean @default(false)
+  acceptBitcoin   Boolean @default(true)
+  acceptLightning Boolean @default(true)
+
+  // BTCPay Integration
+  btcpayStoreId String? @unique
+  btcpayApiKey  String?
+  btcpayUrl     String?
+
+  // Status
+  verified Boolean @default(false)
+  active   Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invoices  Invoice[]
+  products  Product[]
+  orders    Order[]
+  analytics MerchantAnalytics[]
+
+  @@index([userId])
+  @@index([btcpayStoreId])
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  merchantId  String
+  name        String
+  description String?
+  price       Float
+  currency    String   @default("USD")
+  priceBtc    BigInt?
+  image       String?
+  sku         String?  @unique
+  stock       Int      @default(0)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  merchant   MerchantProfile @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@index([merchantId])
+  @@index([sku])
+}
+
+model Invoice {
+  id         String  @id @default(uuid())
+  merchantId String
+  userId     String?
+
+  // Invoice Details
+  invoiceNumber String  @unique
+  amount        Float
+  currency      String  @default("USD")
+  amountBtc     BigInt?
+
+  // Payment
+  paymentMethod    PaymentMethod?
+  btcpayInvoiceId  String?        @unique
+  paymentAddress   String?
+  lightningInvoice String?
+
+  // Status
+  status InvoiceStatus @default(PENDING)
+  paid   Boolean       @default(false)
+
+  // Metadata
+  description   String?
+  customerEmail String?
+  customerName  String?
+  notes         String?
+
+  // Timestamps
+  createdAt DateTime  @default(now())
+  expiresAt DateTime?
+  paidAt    DateTime?
+
+  // Relations
+  merchant MerchantProfile @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  user     User?           @relation(fields: [userId], references: [id])
+  order    Order?
+
+  @@index([merchantId])
+  @@index([userId])
+  @@index([invoiceNumber])
+  @@index([status])
+}
+
+enum PaymentMethod {
+  BITCOIN
+  LIGHTNING
+  BOTH
+}
+
+enum InvoiceStatus {
+  PENDING
+  PROCESSING
+  PAID
+  EXPIRED
+  CANCELLED
+  REFUNDED
+}
+
+model Order {
+  id          String @id @default(uuid())
+  merchantId  String
+  invoiceId   String @unique
+  orderNumber String @unique
+
+  // Customer
+  customerName  String?
+  customerEmail String?
+  customerPhone String?
+
+  // Order Details
+  subtotal Float
+  tax      Float  @default(0)
+  total    Float
+  currency String @default("USD")
+
+  // Status
+  status OrderStatus @default(PENDING)
+
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  // Relations
+  merchant MerchantProfile @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  invoice  Invoice         @relation(fields: [invoiceId], references: [id])
+  items    OrderItem[]
+
+  @@index([merchantId])
+  @@index([orderNumber])
+  @@index([status])
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+model OrderItem {
+  id        String @id @default(uuid())
+  orderId   String
+  productId String
+  quantity  Int
+  price     Float
+  total     Float
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+// ==================== PAYMENT REQUESTS ====================
+
+model PaymentRequest {
+  id          String               @id @default(uuid())
+  userId      String
+  amount      BigInt
+  currency    String               @default("BTC")
+  description String?
+  status      PaymentRequestStatus @default(PENDING)
+  link        String               @unique
+  expiresAt   DateTime?
+  paidAt      DateTime?
+  createdAt   DateTime             @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([link])
+}
+
+enum PaymentRequestStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+}
+
+// ==================== BATCH OPERATIONS ====================
+
+model BatchJob {
+  id                  String         @id @default(uuid())
+  userId              String
+  batchName           String
+  totalOperations     Int
+  completedOperations Int            @default(0)
+  failedOperations    Int            @default(0)
+  status              BatchJobStatus @default(PENDING)
+  duration            Int? // in milliseconds
+  operations          Json // Array of batch operations
+  executedAt          DateTime       @default(now())
+  createdAt           DateTime       @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([executedAt])
+}
+
+enum BatchJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+// ==================== WEBHOOKS ====================
+
+model Webhook {
+  id            String       @id @default(uuid())
+  userId        String
+  name          String
+  url           String
+  event         WebhookEvent
+  secret        String // For signature verification
+  active        Boolean      @default(true)
+  retryCount    Int          @default(0)
+  lastTriggered DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([userId])
+  @@index([active])
+}
+
+enum WebhookEvent {
+  TRANSACTION_CREATED
+  TRANSACTION_CONFIRMED
+  TRANSACTION_FAILED
+  PAYMENT_RECEIVED
+  PAYMENT_SENT
+  INVOICE_CREATED
+  INVOICE_PAID
+  WALLET_BALANCE_CHANGED
+  PRICE_ALERT_TRIGGERED
+}
+
+model WebhookDelivery {
+  id         String       @id @default(uuid())
+  webhookId  String
+  event      WebhookEvent
+  payload    Json
+  response   String?
+  statusCode Int?
+  success    Boolean
+  duration   Int // in milliseconds
+  retryCount Int          @default(0)
+  createdAt  DateTime     @default(now())
+
+  webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@index([webhookId])
+  @@index([createdAt])
+}
+
+// ==================== SETTLEMENT ====================
+
+model Settlement {
+  id          String           @id @default(uuid())
+  userId      String
+  type        SettlementType
+  status      SettlementStatus @default(PENDING)
+  amount      BigInt // in satoshis
+  fee         BigInt           @default(0)
+  destination String? // Bank account, exchange address, etc.
+  scheduledAt DateTime?
+  processedAt DateTime?
+  reference   String? // External reference ID
+  description String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+enum SettlementType {
+  MANUAL
+  AUTOMATIC
+  SCHEDULED
+  THRESHOLD
+}
+
+enum SettlementStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+// ==================== MULTI-SIGNATURE ====================
+
+model MultiSigWallet {
+  id           String   @id @default(uuid())
+  userId       String
+  name         String
+  description  String?
+  threshold    Int // Required signatures
+  totalSigners Int
+  network      String   @default("mainnet")
+  address      String   @unique
+  scriptPubKey String
+  xpub         String? // Master xpub if user is signer
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  signers              MultiSigSigner[]
+  multiSigTransactions MultiSigTransaction[]
+
+  @@index([userId])
+  @@index([address])
+}
+
+model MultiSigSigner {
+  id         String   @id @default(uuid())
+  walletId   String
+  userId     String? // NULL for external signers
+  label      String
+  xpub       String
+  derivation String
+  order      Int // Order in the multisig
+  createdAt  DateTime @default(now())
+
+  wallet     MultiSigWallet      @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  user       User?               @relation(fields: [userId], references: [id])
+  signatures MultiSigSignature[]
+
+  @@index([walletId])
+  @@index([userId])
+}
+
+model MultiSigTransaction {
+  id            String           @id @default(uuid())
+  walletId      String
+  txid          String?          @unique
+  status        MultiSigTxStatus @default(DRAFT)
+  amount        BigInt
+  fee           BigInt           @default(0)
+  destination   String
+  changeAddress String?
+  rawTx         String? // Unsigned transaction hex
+  signedTx      String? // Fully signed transaction hex
+  confirmations Int              @default(0)
+  createdAt     DateTime         @default(now())
+  signedAt      DateTime?
+  broadcastedAt DateTime?
+
+  wallet     MultiSigWallet      @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  signatures MultiSigSignature[]
+
+  @@index([walletId])
+  @@index([txid])
+}
+
+model MultiSigSignature {
+  id            String   @id @default(uuid())
+  transactionId String
+  signerId      String
+  signature     String
+  verified      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  transaction MultiSigTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  signer      MultiSigSigner      @relation(fields: [signerId], references: [id], onDelete: Cascade)
+
+  @@unique([transactionId, signerId])
+  @@index([transactionId])
+}
+
+enum MultiSigTxStatus {
+  DRAFT
+  PENDING_SIGNATURES
+  READY_TO_BROADCAST
+  BROADCASTED
+  CONFIRMED
+  FAILED
+}
+
+// ==================== ANALYTICS ====================
+
+model MerchantAnalytics {
+  id         String   @id @default(uuid())
+  merchantId String
+  date       DateTime
+
+  // Sales Metrics
+  totalSales    Float
+  totalOrders   Int
+  avgOrderValue Float
+
+  // Payment Methods
+  bitcoinSales   Float
+  lightningSales Float
+
+  // Customer Metrics
+  uniqueCustomers Int
+  repeatCustomers Int
+
+  // Timestamps
+  createdAt DateTime @default(now())
+
+  merchant MerchantProfile @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, date])
+  @@index([merchantId])
+  @@index([date])
+}
+
+// ==================== SYSTEM ====================
+
+model SystemConfig {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+
+  @@index([key])
+}

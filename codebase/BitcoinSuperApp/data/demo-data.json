@@ -1,0 +1,283 @@
+{
+  "users": [
+    {
+      "id": "user-demo-1",
+      "email": "demo@bitcoinsuperapp.com",
+      "name": "Demo User",
+      "role": "USER",
+      "wallets": [
+        {
+          "id": "wallet-demo-1",
+          "type": "PERSONAL",
+          "balance": 1.5,
+          "addresses": [
+            {
+              "address": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+              "label": "Main Address",
+              "balance": 1
+            },
+            {
+              "address": "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy",
+              "label": "Savings Address",
+              "balance": 0.5
+            }
+          ]
+        }
+      ],
+      "transactions": [
+        {
+          "id": "tx-demo-1",
+          "type": "SEND",
+          "amount": 0.1,
+          "fee": 0.0001,
+          "status": "CONFIRMED",
+          "address": "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
+          "timestamp": "2025-11-13T06:26:51.960Z",
+          "confirmations": 6
+        },
+        {
+          "id": "tx-demo-2",
+          "type": "RECEIVE",
+          "amount": 0.5,
+          "fee": 0,
+          "status": "CONFIRMED",
+          "address": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+          "timestamp": "2025-11-11T06:26:51.960Z",
+          "confirmations": 15
+        },
+        {
+          "id": "tx-demo-3",
+          "type": "SEND",
+          "amount": 0.25,
+          "fee": 0.0002,
+          "status": "PENDING",
+          "address": "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy",
+          "timestamp": "2025-11-14T06:26:51.960Z",
+          "confirmations": 0
+        }
+      ]
+    },
+    {
+      "id": "user-merchant-1",
+      "email": "merchant@bitcoinsuperapp.com",
+      "name": "Demo Merchant",
+      "role": "MERCHANT",
+      "wallets": [
+        {
+          "id": "wallet-merchant-1",
+          "type": "BUSINESS",
+          "balance": 5.2,
+          "addresses": [
+            {
+              "address": "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+              "label": "Business Main",
+              "balance": 3.7
+            },
+            {
+              "address": "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+              "label": "Business Savings",
+              "balance": 1.5
+            }
+          ]
+        }
+      ],
+      "transactions": [
+        {
+          "id": "tx-merchant-1",
+          "type": "RECEIVE",
+          "amount": 2.1,
+          "fee": 0,
+          "status": "CONFIRMED",
+          "address": "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+          "timestamp": "2025-11-13T18:26:51.960Z",
+          "confirmations": 8
+        },
+        {
+          "id": "tx-merchant-2",
+          "type": "RECEIVE",
+          "amount": 0.8,
+          "fee": 0,
+          "status": "CONFIRMED",
+          "address": "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+          "timestamp": "2025-11-12T06:26:51.960Z",
+          "confirmations": 25
+        }
+      ],
+      "merchantProfile": {
+        "businessName": "Demo Crypto Store",
+        "businessType": "E-commerce",
+        "products": [
+          {
+            "name": "Bitcoin T-Shirt",
+            "price": 29.99,
+            "stock": 150,
+            "currency": "USD"
+          },
+          {
+            "name": "Crypto Wallet",
+            "price": 99.99,
+            "stock": 25,
+            "currency": "USD"
+          }
+        ],
+        "invoices": [
+          {
+            "invoiceNumber": "INV-DEMO-001",
+            "amount": 299.9,
+            "currency": "USD",
+            "status": "PAID",
+            "timestamp": "2025-11-13T06:26:51.961Z"
+          },
+          {
+            "invoiceNumber": "INV-DEMO-002",
+            "amount": 149.95,
+            "currency": "USD",
+            "status": "PENDING",
+            "timestamp": "2025-11-14T06:26:51.961Z"
+          }
+        ]
+      }
+    }
+  ],
+  "batchJobs": [
+    {
+      "id": "batch-demo-1",
+      "name": "Demo Batch Operations",
+      "status": "COMPLETED",
+      "totalOperations": 3,
+      "completedOperations": 3,
+      "failedOperations": 0,
+      "timestamp": "2025-11-14T04:26:51.961Z"
+    },
+    {
+      "id": "batch-demo-2",
+      "name": "Demo Batch Send",
+      "status": "PROCESSING",
+      "totalOperations": 5,
+      "completedOperations": 2,
+      "failedOperations": 0,
+      "timestamp": "2025-11-14T05:56:51.961Z"
+    }
+  ],
+  "webhooks": [
+    {
+      "id": "webhook-demo-1",
+      "name": "Transaction Notifications",
+      "url": "https://hooks.demo.com/transactions",
+      "event": "TRANSACTION_CONFIRMED",
+      "active": true,
+      "createdAt": "2025-11-07T06:26:51.961Z"
+    },
+    {
+      "id": "webhook-demo-2",
+      "name": "Payment Alerts",
+      "url": "https://hooks.demo.com/payments",
+      "event": "PAYMENT_RECEIVED",
+      "active": true,
+      "createdAt": "2025-11-11T06:26:51.961Z"
+    }
+  ],
+  "settlements": [
+    {
+      "id": "settlement-demo-1",
+      "type": "AUTOMATIC",
+      "status": "COMPLETED",
+      "amount": 1,
+      "fee": 0.001,
+      "destination": "bank-demo-account-12345",
+      "processedAt": "2025-11-14T00:26:51.961Z",
+      "createdAt": "2025-11-13T23:26:51.961Z"
+    },
+    {
+      "id": "settlement-demo-2",
+      "type": "MANUAL",
+      "status": "PENDING",
+      "amount": 0.5,
+      "fee": 0.0005,
+      "destination": "exchange-demo-account",
+      "createdAt": "2025-11-14T04:26:51.961Z"
+    }
+  ],
+  "multiSigWallets": [
+    {
+      "id": "multisig-demo-1",
+      "name": "2-of-3 Business Wallet",
+      "threshold": 2,
+      "totalSigners": 3,
+      "address": "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy",
+      "network": "mainnet",
+      "createdAt": "2025-11-04T06:26:51.961Z",
+      "signers": [
+        {
+          "label": "CEO",
+          "order": 0,
+          "userId": "user-merchant-1"
+        },
+        {
+          "label": "CTO",
+          "order": 1,
+          "userId": "user-merchant-1"
+        },
+        {
+          "label": "CFO",
+          "order": 2,
+          "userId": "user-merchant-1"
+        }
+      ],
+      "transactions": [
+        {
+          "id": "multisig-tx-demo-1",
+          "status": "READY_TO_BROADCAST",
+          "amount": 0.2,
+          "destination": "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
+          "signatures": [
+            {
+              "signer": "CEO",
+              "verified": true
+            },
+            {
+              "signer": "CTO",
+              "verified": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "analytics": {
+    "overview": {
+      "totalSent": 1.85,
+      "totalReceived": 2.9,
+      "transactionCount": 6,
+      "netFlow": 1.05
+    },
+    "patterns": {
+      "frequency": "weekly",
+      "averageAmount": 0.31,
+      "peakHours": [
+        9,
+        14,
+        20
+      ],
+      "peakDays": [
+        "Monday",
+        "Wednesday",
+        "Friday"
+      ]
+    },
+    "insights": [
+      {
+        "category": "shopping",
+        "amount": 0.35,
+        "percentage": 45.2,
+        "trend": "increasing"
+      },
+      {
+        "category": "investment",
+        "amount": 0.25,
+        "percentage": 32.3,
+        "trend": "stable"
+      }
+    ]
+  }
+}
